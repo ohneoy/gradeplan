@@ -20,3 +20,11 @@
 - 변경 파일: docs/AI_LOG.md
 - 결과: pytest 15개 전체 통과 확인 후 `git push -u origin feature/goal-simulation` 정상 실행 완료 (58b942d..f5d0466)
 - 후속 조치: 없음 (dev 브랜치 대상 PR 생성 준비 완료)
+
+
+## [2026-11-19 13:04] 웹 애플리케이션 화면 구현 및 목표 역산·시뮬레이션 연동
+- 요청: 레포지토리 파일 구조에 맞춘 Streamlit 웹 애플리케이션 및 모듈 연동 구현, feature/goal-simulation 원격 브랜치로 push
+- 답변: 요구된 웹 화면 구성(.streamlit, ui/, app.py, charts.py, db.py)을 추가하고, core/goal.py 및 core/simulation.py의 순수 함수 로직을 UI와 완벽하게 연동했습니다. SQLite DB(db.py) 및 Matplotlib 그래프(charts.py) 모듈을 구현하여 성적 관리 및 시뮬레이션, 차트 분석이 가능한 완전한 실행 환경을 구축하고 테스트(tests/)를 보강했습니다.
+- 변경 파일: .streamlit/config.toml, app.py, charts.py, db.py, ui/__init__.py, ui/grade_view.py, ui/goal_view.py, ui/chart_view.py, tests/test_app.py, tests/test_db.py, docs/AI_LOG.md
+- 결과: uv run pytest 총 18개 테스트 정상 통과 (18 passed in 4.72s), 원격 feature/goal-simulation 브랜치 푸시 성공
+- 후속 조치: dev 브랜치 대상 풀 리퀘스트(PR) 생성 및 팀 코드 리뷰 진행
