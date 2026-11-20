@@ -10,9 +10,11 @@ from ui.services import (
     STATUS_ERROR,
     STATUS_UNACHIEVABLE,
     cumulative_gpa,
+    format_gpa,
     required_gpa,
     simulate_semester,
 )
+from ui.config import DEFAULT_TARGET_GPA, GPA_STEP, MAX_PREV_CREDITS, MAX_THIS_CREDITS
 from ui.style import empty_state, metric_card, need_row, page_header, status_card
 
 _KIND = {STATUS_ACHIEVABLE: (0, "목표 달성 가능"), STATUS_ALREADY_ACHIEVED: (2, "이미 달성"),
@@ -57,10 +59,10 @@ def _inputs(with_target: bool) -> tuple:
         st.caption("등록된 성적이 없어 예시 값을 넣었어요. 과목을 등록하면 내 성적으로 채워져요.")
     with st.container(border=True):
         cols = st.columns(4 if with_target else 3)
-        prev_gpa = cols[0].number_input("기존 누적 평점", 0.0, MAX_GPA, step=0.01, key="g_prev")
-        prev_cr = cols[1].number_input("기존 학점", 0, max(200, defaults[1]), key="g_prev_cr")
-        this_cr = cols[2].number_input("이번 학기 학점", 0, max(30, defaults[2]), key="g_this_cr")
-        target = cols[3].number_input("목표 누적 평점", 0.0, MAX_GPA, 4.00, step=0.01,
+        prev_gpa = cols[0].number_input("기존 누적 평점", 0.0, MAX_GPA, step=GPA_STEP, key="g_prev")
+        prev_cr = cols[1].number_input("기존 학점", 0, max(MAX_PREV_CREDITS, defaults[1]), key="g_prev_cr")
+        this_cr = cols[2].number_input("이번 학기 학점", 0, max(MAX_THIS_CREDITS, defaults[2]), key="g_this_cr")
+        target = cols[3].number_input("목표 누적 평점", 0.0, MAX_GPA, DEFAULT_TARGET_GPA, step=GPA_STEP,
                                       key="g_target") if with_target else None
     return prev_gpa, prev_cr, this_cr, target
 
@@ -71,10 +73,10 @@ def render_goal() -> None:
     prev_gpa, prev_cr, this_cr, target = _inputs(True)
     res = required_gpa(prev_gpa, prev_cr, this_cr, target, MAX_GPA)
     kind, title = _KIND.get(res.status, (3, res.status))
-    shown = "-" if res.required_gpa is None else f"{res.required_gpa:.2f}"
+    shown = format_gpa(res.required_gpa)
     left, right = st.columns([3, 2])
     left.markdown(status_card(kind, title, shown, res.message), unsafe_allow_html=True)
-    ratio = 0 if res.required_gpa is None else max(res.required_gpa, 0) / MAX_GPA
+    ratio = _gauge_ratio(res.required_gpa)
     right.markdown(metric_card("필요 평점 / 만점", shown, "만점 대비 비율", f"/ {MAX_GPA}",
                                ratio=ratio, tone=5), unsafe_allow_html=True)
 
@@ -99,10 +101,15 @@ def render_simulation() -> None:
     delta = after - before
     arrow = "▲" if delta > 0 else ("▼" if delta < 0 else "−")
     m1, m2 = st.columns(2)
-    m1.markdown(metric_card("현재 학기 평점", f"{before:.2f}", "등록된 성적 기준",
+    m1.markdown(metric_card("현재 학기 평점", format_gpa(before), "등록된 성적 기준",
                             ratio=before / MAX_GPA, tone=0), unsafe_allow_html=True)
-    m2.markdown(metric_card("예상 학기 평점", f"{after:.2f}", f"{arrow} {abs(delta):.2f} 변화",
+    m2.markdown(metric_card("예상 학기 평점", format_gpa(after), f"{arrow} {format_gpa(abs(delta))} 변화",
                             ratio=after / MAX_GPA, tone=3), unsafe_allow_html=True)
+
+
+def _gauge_ratio(required: float | None) -> float:
+    """필요 평점이 만점에서 차지하는 비율(게이지 표시용)을 돌려준다."""
+    return 0.0 if required is None else max(required, 0.0) / MAX_GPA
 
 
 def _grade_hint(need: float | None) -> str:
@@ -133,8 +140,8 @@ def render_required() -> None:
     rows = ""
     for target in _TARGETS:
         res = required_gpa(prev_gpa, prev_cr, this_cr, target, MAX_GPA)
-        need = "-" if res.required_gpa is None else f"{res.required_gpa:.2f}"
-        ratio = 0 if res.required_gpa is None else max(res.required_gpa, 0) / MAX_GPA
-        rows += need_row(f"{target:.2f}", need, ratio, _grade_hint(res.required_gpa),
+        need = format_gpa(res.required_gpa)
+        ratio = _gauge_ratio(res.required_gpa)
+        rows += need_row(format_gpa(target), need, ratio, _grade_hint(res.required_gpa),
                          _KIND.get(res.status, (3, res.status))[1], tones.get(res.status, 3))
     st.markdown(rows, unsafe_allow_html=True)

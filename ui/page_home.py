@@ -3,7 +3,7 @@ import streamlit as st
 
 from ui import state
 from ui.config import GRADUATION_CREDITS
-from ui.services import MAX_GPA, cumulative_gpa
+from ui.services import MAX_GPA, cumulative_gpa, format_gpa
 from ui.style import empty_state, feature_card, hero, metric_card, page_header, summary_card
 
 _FEATURES = [
@@ -15,8 +15,7 @@ _FEATURES = [
 
 def _gpa_text() -> str:
     """누적 평점을 표시용 문자열로 만든다."""
-    gpa = cumulative_gpa(state.course_groups())
-    return "-" if gpa is None else f"{gpa:.2f}"
+    return format_gpa(cumulative_gpa(state.course_groups()))
 
 
 def render_home() -> None:

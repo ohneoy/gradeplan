@@ -4,14 +4,9 @@ import pandas as pd
 import streamlit as st
 
 from ui import state
-from ui.config import GRADUATION_CREDITS
-from ui.services import GRADES, MAX_GPA, cumulative_gpa, semester_gpa, semester_gpa_figure
-from ui.style import empty_state, grade_chip, metric_card, page_header, semester_title
-
-
-def _fmt(v: float | None) -> str:
-    """평점을 소수 둘째 자리 문자열로 표시한다."""
-    return "-" if v is None else f"{v:.2f}"
+from ui.config import GRADUATION_CREDITS, SEMESTER_CREDIT_BAR_SCALE
+from ui.services import GRADES, MAX_GPA, cumulative_gpa, format_gpa, semester_gpa, semester_gpa_figure
+from ui.style import empty_state, grade_chip, metric_card, page_header
 
 
 def _course_table(courses: list) -> str:
@@ -37,7 +32,7 @@ def render_semester() -> None:
     for i, sem in enumerate(sems):
         cs = state.courses_of(sem)
         c1, c2 = st.columns([1, 2])
-        c1.markdown(metric_card(f"{sem} 학기 평점", _fmt(semester_gpa(cs)),
+        c1.markdown(metric_card(f"{sem} 학기 평점", format_gpa(semester_gpa(cs)),
                                 f"{sum(c.credits for c in cs)}학점", f"/ {MAX_GPA}",
                                 ratio=(semester_gpa(cs) or 0) / MAX_GPA, tone=i), unsafe_allow_html=True)
         c2.markdown(_course_table(cs), unsafe_allow_html=True)
@@ -52,13 +47,13 @@ def render_cumulative() -> None:
         empty_state("먼저 '과목 추가'에서 과목을 등록해 주세요.")
         return
     gpa = cumulative_gpa(state.course_groups())
-    st.markdown(metric_card("현재 누적 평점", _fmt(gpa), f"{MAX_GPA} 만점 기준", f"/ {MAX_GPA}",
+    st.markdown(metric_card("현재 누적 평점", format_gpa(gpa), f"{MAX_GPA} 만점 기준", f"/ {MAX_GPA}",
                             ratio=(gpa or 0) / MAX_GPA, tone=0), unsafe_allow_html=True)
     st.markdown('<div class="gp-sem"><span class="name">학기별 누적 변화</span></div>', unsafe_allow_html=True)
     rows = ""
     for i, sem in enumerate(sems):
-        rows += (f'<tr><td>{sem}</td><td class="num">{_fmt(semester_gpa(state.courses_of(sem)))}</td>'
-                 f'<td class="num"><b>{_fmt(cumulative_gpa(state.course_groups(sems[:i + 1])))}</b></td></tr>')
+        rows += (f'<tr><td>{sem}</td><td class="num">{format_gpa(semester_gpa(state.courses_of(sem)))}</td>'
+                 f'<td class="num"><b>{format_gpa(cumulative_gpa(state.course_groups(sems[:i + 1])))}</b></td></tr>')
     st.markdown('<table class="gp-table"><tr><th>학기</th><th class="num">학기 평점</th>'
                 f'<th class="num">누적 평점</th></tr>{rows}</table>', unsafe_allow_html=True)
 
@@ -81,7 +76,7 @@ def render_credits() -> None:
     for i, sem in enumerate(sems):
         cr = sum(c.credits for c in state.courses_of(sem))
         st.markdown(f'<div class="gp-credit-row"><span class="s">{sem}</span><div class="bar">'
-                    f'<div style="width:{min(cr / 24, 1) * 100:.0f}%"></div></div><span class="v">{cr}학점</span></div>',
+                    f'<div style="width:{min(cr / SEMESTER_CREDIT_BAR_SCALE, 1) * 100:.0f}%"></div></div><span class="v">{cr}학점</span></div>',
                     unsafe_allow_html=True)
 
 

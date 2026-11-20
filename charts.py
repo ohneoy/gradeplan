@@ -2,7 +2,7 @@
 
 import matplotlib
 import matplotlib.pyplot as plt
-from core.grade import Course
+from calc import Course
 
 # 헤드리스 환경을 위한 Matplotlib 백엔드 설정
 matplotlib.use("Agg")

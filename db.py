@@ -1,7 +1,7 @@
 """SQLite 데이터베이스 연동 모듈."""
 
 import sqlite3
-from core.grade import Course
+from calc import Course
 
 DEFAULT_DB_PATH: str = "gradeplan.db"
 
@@ -66,7 +66,7 @@ def load_semester_courses(
         )
         rows = cursor.fetchall()
         return [
-            Course(name=row["name"], credits=float(row["credits"]), grade=row["grade"])
+            Course(name=row["name"], credits=int(row["credits"]), grade=row["grade"])
             for row in rows
         ]
 
@@ -88,7 +88,7 @@ def load_all_courses(db_path: str = DEFAULT_DB_PATH) -> dict[str, list[Course]]:
             result[sem].append(
                 Course(
                     name=row["name"],
-                    credits=float(row["credits"]),
+                    credits=int(row["credits"]),
                     grade=row["grade"],
                 )
             )

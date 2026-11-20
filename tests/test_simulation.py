@@ -2,7 +2,7 @@
 
 import pytest
 
-from core.grade import Course
+from calc import Course
 from core.simulation import (
     ScenarioComparisonResult,
     SemesterSimulationResult,
@@ -15,9 +15,9 @@ from core.simulation import (
 def sample_courses() -> list[Course]:
     """기획서 예시 기반 테스트 과목 목록을 제공한다."""
     return [
-        Course(name="프로그래밍", credits=3.0, grade="A+"),
-        Course(name="미분적분학", credits=3.0, grade="A"),
-        Course(name="대학영어 1", credits=3.0, grade="A+"),
+        Course(name="프로그래밍", credits=3, grade="A+"),
+        Course(name="미분적분학", credits=3, grade="A0"),
+        Course(name="대학영어 1", credits=3, grade="A+"),
     ]
 
 
@@ -45,15 +45,15 @@ def test_simulate_semester_with_overrides(sample_courses: list[Course]) -> None:
     assert res.semester_gpa == pytest.approx(4.166666666666667)
     assert res.gpa_credits == 9.0
     # 원본 리스트는 불변이어야 함
-    assert sample_courses[1].grade == "A"
+    assert sample_courses[1].grade == "A0"
 
 
 def test_simulate_semester_with_pass_fail() -> None:
     """P/F 과목 포함 시 평점 및 분모 학점에서 제외되는지 확인."""
     courses = [
-        Course(name="프로그래밍", credits=3.0, grade="A+"),
-        Course(name="사회봉사", credits=1.0, grade="P"),
-        Course(name="미분적분학", credits=3.0, grade="B"),
+        Course(name="프로그래밍", credits=3, grade="A+"),
+        Course(name="사회봉사", credits=1, grade="P"),
+        Course(name="미분적분학", credits=3, grade="B0"),
     ]
     # 손계산: P 과목 제외, 평점 학점 = 3 + 3 = 6
     # 가중합 = 3*4.5 + 3*3.0 = 13.5 + 9.0 = 22.5
@@ -77,7 +77,7 @@ def test_simulate_semester_cumulative_integration(
     # 총점 = 114.0 + 39.0 = 153.0, 총 학점 = 39.0
     # 누적 평점 = 153.0 / 39.0 = 3.923076923076923...
     res: SemesterSimulationResult = simulate_semester(
-        sample_courses, prev_gpa=3.80, prev_credits=30.0
+        sample_courses, prev_gpa=3.80, prev_credits=30
     )
 
     assert res.cumulative_gpa == pytest.approx(153.0 / 39.0)
@@ -86,7 +86,7 @@ def test_simulate_semester_cumulative_integration(
 
 def test_simulate_semester_only_pass_fail() -> None:
     """평점 반영 과목이 없는 경우(P/F 과목만 수강) 예외 없이 처리되는지 확인."""
-    courses = [Course(name="사회봉사", credits=2.0, grade="P")]
+    courses = [Course(name="사회봉사", credits=2, grade="P")]
     res: SemesterSimulationResult = simulate_semester(courses)
 
     assert res.semester_gpa == 0.0
@@ -98,8 +98,8 @@ def test_simulate_semester_only_pass_fail() -> None:
 def test_compare_scenarios() -> None:
     """여러 성적 시나리오 비교 및 목표 달성 여부 판정 확인."""
     courses = [
-        Course(name="프로그래밍", credits=3.0, grade="B"),
-        Course(name="미분적분학", credits=3.0, grade="B"),
+        Course(name="프로그래밍", credits=3, grade="B0"),
+        Course(name="미분적분학", credits=3, grade="B0"),
     ]
     # 기존: 3.50 / 30학점 (기존 총점 105.0)
     # 목표: 3.60
@@ -110,14 +110,14 @@ def test_compare_scenarios() -> None:
     # 이번 학기 = 19.5 / 6 = 3.25, 누적 = (105 + 19.5) / 36 = 124.5 / 36 = 3.4583333333333335 < 3.60 -> 미달
     scenarios = {
         "최선": {"프로그래밍": "A+", "미분적분학": "A+"},
-        "보통": {"프로그래밍": "B+", "미분적분학": "B"},
+        "보통": {"프로그래밍": "B+", "미분적분학": "B0"},
     }
 
     result: ScenarioComparisonResult = compare_scenarios(
         courses=courses,
         scenarios=scenarios,
         prev_gpa=3.50,
-        prev_credits=30.0,
+        prev_credits=30,
         target=3.60,
     )
 

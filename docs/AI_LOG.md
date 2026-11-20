@@ -426,3 +426,24 @@
 - 변경 파일: app.py, ui/services.py, ui/state.py, ui/page_home.py, ui/page_gpa.py, ui/page_goal.py, docs/AI_LOG.md, (삭제) ui/_fallback.py. 충돌 해결: app.py, calc.py, tests/test_calc.py, ui/__init__.py, .streamlit/config.toml, docs/AI_LOG.md
 - 결과: uv run pytest 47개 통과, 0개 실패. 실제 브라우저(Playwright)에서 진짜 코드로 확인: 기준 예시(3.80/30, 18학점, 목표 4.00)가 4.33, 등록 성적 연동 기본값 4.50/6/3, 직접 수정 시 필요 평점 5.00(손계산 일치), 10개 페이지 예외 0건, 서버 로그 Traceback 0건. 커밋은 하지 않았다(충돌 해결 표시와 변경 파일 staging까지만).
 - 후속 조치: (1) core/grade.py(최정열 임시)와 calc.py(최우석)가 중복이며 core/simulation.py·db.py·charts.py·ui/*_view.py가 core.grade에 의존해 팀 정리 필요. (2) 최정열 님의 ui/grade_view.py·goal_view.py·chart_view.py는 사용자 화면(app.py)에서 쓰이지 않는 중복 화면. (3) 이 병합에 db.py·charts.py(최정열 작성)가 포함돼 있어 data-graph(김예나) 병합 시 충돌 예상. (4) 병합이 feature 브랜치가 아닌 dev에서 진행됨.
+
+## [2026-11-20 09:39] 병합 커밋 후 다음 단계 안내
+- 요청: "커밋했어 이제 어떻게 해?"
+- 답변: 사용자가 병합을 커밋(38388f2)한 상태를 확인했다. 로컬 dev가 origin/dev보다 13커밋 앞서고(뒤처짐 0), feature 4개 브랜치(web-ui, grade-calc, goal-simulation, data-graph)에는 dev에 없는 커밋이 0개이며 data-graph는 아직 main 이후 커밋이 없다. 병합 후 pytest 47개 통과를 재확인했다. 다음 단계로 dev 푸시, 팀에 알림(pull 요청), 중복 코드 정리 논의, 김예나 님 저장·그래프 연결을 안내했다. 푸시·커밋은 하지 않았다.
+- 변경 파일: docs/AI_LOG.md
+- 결과: git fetch/status/log/rev-list 조회와 uv run pytest 실행(47 passed)만 했다.
+- 후속 조치: 사용자가 push 후 팀 공지, 김예나 님 브랜치가 올라오면 병합·연결.
+
+## [2026-11-20 09:43] 최정열 임시 core/grade.py 제거, 최우석 calc.py로 통일
+- 요청: "최정열 임시 없애고 최우석 걸로 해줘. 그리고 지금 화면에서 안 쓴다는 게 무슨 말이야?"
+- 답변: core/grade.py(최정열 임시)를 삭제하고 계산을 최우석 calc.py로 통일했다. core.grade의 계산 함수를 쓰던 곳은 core/simulation.py뿐이라 calc.py의 calculate_semester_gpa·calculate_cumulative_gpa(반환이 (값, 학점, 메시지) 튜플이고 오류 시 None)에 맞춰 simulate_semester를 고쳤다. 오류는 status '오류'와 메시지로 돌려주고, 모든 과목이 P/F인 경우는 기존 동작(평점 0.0, '평점 반영 과목이 없습니다')을 유지했다. db.py·charts.py는 Course import만 calc로 바꿨고, db.py는 DB에서 읽은 학점을 float 대신 int로 변환하게 했다(calc.Course는 정수만 허용). 최정열 테스트(test_simulation.py)는 소수 학점(3.0)·옛 등급(A, B)을 쓰고 있어 정수 학점·A0/B0 표기로만 바꿨으며 기대 숫자는 그대로다. 화면 질문은 ui/grade_view·goal_view·chart_view가 app.py 등 어디에서도 import되지 않아(git grep으로 확인) 실행 중인 앱에 나타나지 않는다는 뜻이라고 설명했다. 이 3개 파일은 core.grade를 import해서 삭제 후 import가 실패하는 상태이며 사용자 결정을 위해 그대로 뒀다.
+- 변경 파일: core/simulation.py, db.py, charts.py, tests/test_simulation.py, tests/test_db.py, docs/AI_LOG.md, (삭제) core/grade.py
+- 결과: uv run pytest 47개 통과, 0개 실패. 실제 브라우저(Playwright)에서 기준 예시 4.33, 등록 성적 연동 4.50/6/3, 수정 시 5.00, 10개 페이지 예외 0건, 서버 로그 Traceback 0건 확인. ui/grade_view·goal_view·chart_view 3개는 현재 import 시 ModuleNotFoundError(core.grade)다. 커밋은 하지 않았다.
+- 후속 조치: 사용하지 않는 화면 3개를 삭제할지 결정 필요. 최정열 님에게 simulation·db·테스트 수정 사실을 알려야 함(팀원 파일을 수정함). 정수 학점·A0 표기 확정 필요.
+
+## [2026-11-20 09:47] 쓰이지 않는 화면 3개 삭제 및 코드 정리
+- 요청: "클린코드로 해줘, 저거 삭제하고" (사용하지 않는 ui/grade_view·goal_view·chart_view 삭제 + 코드 정리).
+- 답변: 어디서도 import되지 않고 core.grade 삭제로 깨져 있던 최정열 님의 화면 3개를 git rm으로 삭제했다(git 이력에 남아 복구 가능). 팀 규칙(함수 30줄 이내, 타입 힌트·docstring, 안 쓰는 코드 제거, 매직 넘버 상수화)으로 내 코드(app.py, ui/, tests/test_state.py)를 AST 검사해 안 쓰는 import(page_gpa의 semester_title, services의 GoalResult), 안 쓰는 상수(style.ACCENT)를 제거했다. 평점 문자열 변환이 5곳에 중복돼 있어 core/goal.py의 format_gpa로 통일하고(page_gpa의 _fmt, page_home·page_courses·page_goal의 직접 변환 제거), 학년도 범위·학점 상한·목표 기본값·막대 기준 학점 등 숫자는 ui/config.py 상수로 옮겼으며, 반복되던 게이지 비율 계산은 _gauge_ratio로 합쳤다. 동작은 바꾸지 않았다.
+- 변경 파일: ui/page_gpa.py, ui/page_home.py, ui/page_courses.py, ui/page_goal.py, ui/services.py, ui/style.py, ui/config.py, docs/AI_LOG.md, (삭제) ui/grade_view.py, ui/goal_view.py, ui/chart_view.py
+- 결과: 정적 검사(안 쓰는 import·30줄 초과·docstring·반환 타입) 지적 0건. uv run pytest 47개 통과, 0개 실패. 실제 브라우저(Playwright)로 기준 예시 4.33, 등록 성적 연동 4.50/6/3, 수정 시 5.00, 10개 페이지 예외 0건, 서버 로그 Traceback 0건 확인. 새 라이브러리는 추가하지 않았다. 커밋은 하지 않았다.
+- 후속 조치: 루트의 simulation.py·charts.py·db.py는 앱에서 쓰이지 않고(테스트만 사용) 팀원 파일이라 손대지 않았다. 팀에서 정리 필요.

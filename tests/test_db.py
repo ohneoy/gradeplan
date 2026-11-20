@@ -1,6 +1,6 @@
 """SQLite 데이터베이스 모듈 단위 테스트."""
 
-from core.grade import Course
+from calc import Course
 from db import (
     delete_semester,
     get_all_semesters,

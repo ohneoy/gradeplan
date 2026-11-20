@@ -3,8 +3,9 @@
 from dataclasses import dataclass, field
 from typing import Final
 
-from core.grade import (
-    DEFAULT_MAX_GPA,
+from calc import (
+    MAX_GPA as DEFAULT_MAX_GPA,
+    PASS_FAIL_GRADES,
     Course,
     calculate_cumulative_gpa,
     calculate_semester_gpa,
@@ -68,46 +69,60 @@ def _apply_grade_overrides(
     return new_courses
 
 
+def _no_gpa_result(
+    courses: list[Course],
+    total_credits: int,
+    message: str,
+    status: str = STATUS_ACHIEVABLE,
+) -> SemesterSimulationResult:
+    """평점을 계산할 수 없을 때 돌려줄 결과를 만든다."""
+    return SemesterSimulationResult(
+        semester_gpa=0.0,
+        gpa_credits=0.0,
+        total_credits=total_credits,
+        updated_courses=courses,
+        status=status,
+        message=message,
+    )
+
+
 def simulate_semester(
     courses: list[Course],
     grade_overrides: dict[str, str] | None = None,
     prev_gpa: float | None = None,
-    prev_credits: float | None = None,
+    prev_credits: int | None = None,
     max_gpa: float = DEFAULT_MAX_GPA,
 ) -> SemesterSimulationResult:
     """과목별 성적을 변경하여 이번 학기 및 누적 평점을 시뮬레이션한다."""
-    applied_courses = _apply_grade_overrides(courses, grade_overrides)
-    sem_gpa, gpa_credits, total_credits = calculate_semester_gpa(applied_courses)
+    applied = _apply_grade_overrides(courses, grade_overrides)
+    total_credits = sum(c.credits for c in applied)
 
-    if gpa_credits == 0.0:
+    if all(c.grade in PASS_FAIL_GRADES for c in applied):
         msg = "평점 반영 과목이 없습니다 (모든 과목이 P/F이거나 학점 0)."
-        return SemesterSimulationResult(
-            semester_gpa=0.0,
-            gpa_credits=0.0,
-            total_credits=total_credits,
-            updated_courses=applied_courses,
-            status=STATUS_ACHIEVABLE,
-            message=msg,
-        )
+        return _no_gpa_result(applied, total_credits, msg)
+
+    sem_gpa, gpa_credits, sem_msg = calculate_semester_gpa(applied)
+    if sem_gpa is None:
+        return _no_gpa_result(applied, total_credits, sem_msg, STATUS_ERROR)
 
     cum_gpa: float | None = None
-    total_cum_credits: float | None = None
+    total_cum_credits: int | None = None
     if prev_gpa is not None and prev_credits is not None:
-        cum_gpa = calculate_cumulative_gpa(
+        cum_gpa, total_cum_credits, cum_msg = calculate_cumulative_gpa(
             prev_gpa, prev_credits, sem_gpa, gpa_credits
         )
-        total_cum_credits = prev_credits + gpa_credits
+        if cum_gpa is None:
+            return _no_gpa_result(applied, total_credits, cum_msg, STATUS_ERROR)
 
-    msg = f"시뮬레이션 학기 평점: {sem_gpa:.2f}"
     return SemesterSimulationResult(
         semester_gpa=sem_gpa,
         gpa_credits=gpa_credits,
         total_credits=total_credits,
         cumulative_gpa=cum_gpa,
         total_cumulative_credits=total_cum_credits,
-        updated_courses=applied_courses,
+        updated_courses=applied,
         status=STATUS_ACHIEVABLE,
-        message=msg,
+        message=f"시뮬레이션 학기 평점: {sem_gpa:.2f}",
     )
 
 
@@ -143,7 +158,7 @@ def compare_scenarios(
     courses: list[Course],
     scenarios: dict[str, dict[str, str]],
     prev_gpa: float,
-    prev_credits: float,
+    prev_credits: int,
     target: float,
     max_gpa: float = DEFAULT_MAX_GPA,
 ) -> ScenarioComparisonResult:

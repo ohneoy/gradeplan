@@ -17,7 +17,7 @@ from core.goal import (
     STATUS_ALREADY_ACHIEVED,
     STATUS_ERROR,
     STATUS_UNACHIEVABLE,
-    GoalResult,
+    format_gpa,
     required_gpa,
 )
 from core.simulation import simulate_semester as _simulate_semester
