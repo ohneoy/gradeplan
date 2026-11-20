@@ -447,3 +447,17 @@
 - 변경 파일: ui/page_gpa.py, ui/page_home.py, ui/page_courses.py, ui/page_goal.py, ui/services.py, ui/style.py, ui/config.py, docs/AI_LOG.md, (삭제) ui/grade_view.py, ui/goal_view.py, ui/chart_view.py
 - 결과: 정적 검사(안 쓰는 import·30줄 초과·docstring·반환 타입) 지적 0건. uv run pytest 47개 통과, 0개 실패. 실제 브라우저(Playwright)로 기준 예시 4.33, 등록 성적 연동 4.50/6/3, 수정 시 5.00, 10개 페이지 예외 0건, 서버 로그 Traceback 0건 확인. 새 라이브러리는 추가하지 않았다. 커밋은 하지 않았다.
 - 후속 조치: 루트의 simulation.py·charts.py·db.py는 앱에서 쓰이지 않고(테스트만 사용) 팀원 파일이라 손대지 않았다. 팀에서 정리 필요.
+
+## [2026-11-20 09:47] 실행 명령 문의 (uv run만으로 되는지)
+- 요청: "이거 실행 그냥 uv run으로 하면 돼?"
+- 답변: uv run은 뒤에 실행할 명령이 있어야 해서 단독으로는 앱이 실행되지 않는다고 확인하고, 앱은 uv run streamlit run app.py, 테스트는 uv run pytest로 안내했다.
+- 변경 파일: docs/AI_LOG.md
+- 결과: uv run을 단독 실행해 동작을 확인했다(앱은 뜨지 않음). 코드 수정 없음.
+- 후속 조치: 없음
+
+## [2026-11-20 09:51] 추가 커밋 필요 여부 확인
+- 요청: "이거 다시 커밋해야 돼?"
+- 답변: 마지막 커밋(38388f2, 병합)은 그 뒤에 한 작업(core/grade.py 제거·calc.py 통일, 미사용 화면 삭제, 코드 정리) 이전이라 다시 커밋해야 한다. git status로 17개 파일(+115/-514줄)이 staged 상태이고 docs/AI_LOG.md는 그 뒤 로그가 더 추가돼 다시 add가 필요함을 확인했다. 커밋은 하지 않고 명령어만 안내했다.
+- 변경 파일: docs/AI_LOG.md
+- 결과: git log, git status, git diff --stat 조회만 했다.
+- 후속 조치: 사용자가 add·commit·push.
