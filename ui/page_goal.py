@@ -2,10 +2,21 @@
 import streamlit as st
 
 from ui import state
-from ui.services import GRADES, MAX_GPA, cumulative_gpa, required_gpa, simulate_semester
+from ui.services import (
+    GRADES,
+    MAX_GPA,
+    STATUS_ACHIEVABLE,
+    STATUS_ALREADY_ACHIEVED,
+    STATUS_ERROR,
+    STATUS_UNACHIEVABLE,
+    cumulative_gpa,
+    required_gpa,
+    simulate_semester,
+)
 from ui.style import empty_state, metric_card, need_row, page_header, status_card
 
-_KIND = {"가능": (0, "목표 달성 가능"), "이미 달성": (2, "이미 달성"), "불가": (3, "달성 어려움")}
+_KIND = {STATUS_ACHIEVABLE: (0, "목표 달성 가능"), STATUS_ALREADY_ACHIEVED: (2, "이미 달성"),
+         STATUS_UNACHIEVABLE: (3, "달성 어려움"), STATUS_ERROR: (3, "입력 확인")}
 _TARGETS = [3.5, 3.8, 4.0, 4.2, 4.5]
 
 
@@ -17,8 +28,9 @@ def _registered_defaults(sem: str | None) -> tuple[float, int, int]:
     sems = state.semesters()
     if sem is None or sem not in sems:
         return _SAMPLE
-    prev = [c for s in sems[:sems.index(sem)] for c in state.courses_of(s)]
-    return (cumulative_gpa(prev) or 0.0, sum(c.credits for c in prev),
+    earlier = sems[:sems.index(sem)]
+    prev = [c for s in earlier for c in state.courses_of(s)]
+    return (cumulative_gpa(state.course_groups(earlier)) or 0.0, sum(c.credits for c in prev),
             sum(c.credits for c in state.courses_of(sem)))
 
 
@@ -59,10 +71,10 @@ def render_goal() -> None:
     prev_gpa, prev_cr, this_cr, target = _inputs(True)
     res = required_gpa(prev_gpa, prev_cr, this_cr, target, MAX_GPA)
     kind, title = _KIND.get(res.status, (3, res.status))
-    shown = "-" if res.required is None else f"{res.required:.2f}"
+    shown = "-" if res.required_gpa is None else f"{res.required_gpa:.2f}"
     left, right = st.columns([3, 2])
     left.markdown(status_card(kind, title, shown, res.message), unsafe_allow_html=True)
-    ratio = 0 if res.required is None else max(res.required, 0) / MAX_GPA
+    ratio = 0 if res.required_gpa is None else max(res.required_gpa, 0) / MAX_GPA
     right.markdown(metric_card("필요 평점 / 만점", shown, "만점 대비 비율", f"/ {MAX_GPA}",
                                ratio=ratio, tone=5), unsafe_allow_html=True)
 
@@ -117,12 +129,12 @@ def render_required() -> None:
     st.write("")
     st.markdown('<div class="gp-need-head"><span>목표</span><span>만점 대비 필요 수준</span>'
                 '<span>필요 평점</span><span style="justify-self:end">판정</span></div>', unsafe_allow_html=True)
-    tones = {"가능": 0, "이미 달성": 2, "불가": 3}
+    tones = {STATUS_ACHIEVABLE: 0, STATUS_ALREADY_ACHIEVED: 2, STATUS_UNACHIEVABLE: 3}
     rows = ""
     for target in _TARGETS:
         res = required_gpa(prev_gpa, prev_cr, this_cr, target, MAX_GPA)
-        need = "-" if res.required is None else f"{res.required:.2f}"
-        ratio = 0 if res.required is None else max(res.required, 0) / MAX_GPA
-        rows += need_row(f"{target:.2f}", need, ratio, _grade_hint(res.required),
+        need = "-" if res.required_gpa is None else f"{res.required_gpa:.2f}"
+        ratio = 0 if res.required_gpa is None else max(res.required_gpa, 0) / MAX_GPA
+        rows += need_row(f"{target:.2f}", need, ratio, _grade_hint(res.required_gpa),
                          _KIND.get(res.status, (3, res.status))[1], tones.get(res.status, 3))
     st.markdown(rows, unsafe_allow_html=True)

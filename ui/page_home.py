@@ -15,7 +15,7 @@ _FEATURES = [
 
 def _gpa_text() -> str:
     """누적 평점을 표시용 문자열로 만든다."""
-    gpa = cumulative_gpa(state.all_courses())
+    gpa = cumulative_gpa(state.course_groups())
     return "-" if gpa is None else f"{gpa:.2f}"
 
 

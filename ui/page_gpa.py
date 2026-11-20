@@ -51,15 +51,14 @@ def render_cumulative() -> None:
     if not sems:
         empty_state("먼저 '과목 추가'에서 과목을 등록해 주세요.")
         return
-    gpa = cumulative_gpa(state.all_courses())
+    gpa = cumulative_gpa(state.course_groups())
     st.markdown(metric_card("현재 누적 평점", _fmt(gpa), f"{MAX_GPA} 만점 기준", f"/ {MAX_GPA}",
                             ratio=(gpa or 0) / MAX_GPA, tone=0), unsafe_allow_html=True)
     st.markdown('<div class="gp-sem"><span class="name">학기별 누적 변화</span></div>', unsafe_allow_html=True)
-    rows, so_far = "", []
-    for sem in sems:
-        so_far += state.courses_of(sem)
+    rows = ""
+    for i, sem in enumerate(sems):
         rows += (f'<tr><td>{sem}</td><td class="num">{_fmt(semester_gpa(state.courses_of(sem)))}</td>'
-                 f'<td class="num"><b>{_fmt(cumulative_gpa(so_far))}</b></td></tr>')
+                 f'<td class="num"><b>{_fmt(cumulative_gpa(state.course_groups(sems[:i + 1])))}</b></td></tr>')
     st.markdown('<table class="gp-table"><tr><th>학기</th><th class="num">학기 평점</th>'
                 f'<th class="num">누적 평점</th></tr>{rows}</table>', unsafe_allow_html=True)
 
@@ -88,11 +87,10 @@ def render_credits() -> None:
 
 def _chart_rows(sems: list[str]) -> pd.DataFrame:
     """학기별 평점·누적 평점 데이터프레임을 만든다."""
-    so_far, rows = [], []
-    for sem in sems:
-        cs = state.courses_of(sem)
-        so_far += cs
-        rows.append({"학기": sem, "학기 평점": semester_gpa(cs), "누적 평점": cumulative_gpa(so_far)})
+    rows = []
+    for i, sem in enumerate(sems):
+        rows.append({"학기": sem, "학기 평점": semester_gpa(state.courses_of(sem)),
+                     "누적 평점": cumulative_gpa(state.course_groups(sems[:i + 1]))})
     return pd.DataFrame(rows).set_index("학기")
 
 

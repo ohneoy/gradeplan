@@ -1,83 +1,5 @@
-<<<<<<< HEAD
 # AI 작업 로그
 
-## [2026-11-14 22:37] 학기 평균 및 누적 평점 계산 모듈 구현
-- 요청: calc.py 학기/누적 평점 계산 기능 구현, 1~4학점 정수 제한 및 검증, 계산 대상 학점 0과 실제 평점 0.0 구분 결과 구조 설계, 단위 테스트 구현 및 실행, AI 작업 로그 기록
-- 답변: GpaResult 데이터클래스를 정의하여 성공 여부, 평점(계산 불가 시 None, 실제 0.0일 때 0.0), 유효 학점, 안내 메시지를 분리 반환하도록 설계함. P/F 과목은 평점/분모에서 제외하고 입력값 유효성 검증을 30줄 이내 순수 함수로 모듈화하여 구현함.
-- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
-- 결과: pytest 실행 결과 11개 테스트 모두 통과 (11 passed in 0.10s), 기획서 기준 테스트, 실제 0.0 평점, 0학점 계산 대상, P/F 제외, 학점 범위(1~4) 및 비정상 입력값 검증 정상 동작 확인
-- 후속 조치: 없음
-
-## [2026-11-14 22:46] GpaResult 제거 및 단순 튜플 반환 형태로 리팩터링
-- 요청: GpaResult 데이터 클래스를 제거하고 단순 튜플로 반환하도록 수정, 기존 계산 공식 및 검증 규칙 유지, 테스트 재실행 및 AI 로그 작성
-- 답변: GpaResult를 제거하고 (평점, 인정 학점, 안내 메시지) 형태의 3원 튜플 tuple[float | None, int, str]로 반환하도록 수정함. 계산 대상 학점 0과 실제 평점 0.0 구분, P/F 제외 및 1~4학점 검증 로직은 온전히 유지함.
-- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
-- 결과: pytest 실행 결과 11개 테스트 모두 통과 (11 passed in 0.11s), 튜플 언패킹 방식으로 전 케이스 정상 검증 확인
-- 후속 조치: 없음
-
-## [2026-11-17 21:16] Agents.md 규격에 맞춘 성적 등급 및 P/F 과목 기준 정비
-- 요청: GRADE_POINTS에서 비표준 등급(A, B, C, D) 제거하고 Agents.md 명시 등급(A+, A0, B+, B0, C+, C0, D+, D0, F)만 유지, PASS_FAIL_GRADES에서 PASS, S, NP 제거하고 P만 유지, 테스트 수정 및 실행
-- 답변: GRADE_POINTS와 PASS_FAIL_GRADES 상수를 Agents.md 명세에 정확히 일치하도록 수정함. P/F 제외 규칙, Course 데이터클래스, 튜플 반환형(tuple[float | None, int, str])은 그대로 유지하고 단위 테스트에 반영함.
-- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
-- 결과: pytest 실행 결과 11개 테스트 모두 통과 (11 passed in 0.10s), 규격 외 등급('A', 'PASS', 'S' 등) 입력 시 오류 처리 및 P 과목 정상 제외 확인
-- 후속 조치: 없음
-
-## [2026-11-17 21:35] Agents.md 규격에 따른 과도한 검증 로직 단순화
-- 요청: Agents.md 조건에 맞게 임의 추가된 과도한 검증 로직 수정 및 반영 (너무 과도하게 삭제하지 않는 선에서 조정)
-- 답변: 누적 평점의 임의 범위 검증(_validate_cumulative_inputs)을 제거하고 분모 0 체크만 유지함. 학기 평점의 빈 과목 목록 중복 분기를 0학점 분기로 통합하고, 임의 문자열 변환(.strip().upper())을 제거하여 명세 등급과 정확히 매칭되도록 수정함. 필수 입력 검증(1~4학점) 및 튜플 반환형은 유지함.
-- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
-- 결과: pytest 실행 결과 10개 테스트 모두 통과 (10 passed in 0.13s), 불필요한 과도 테스트 정리 및 핵심 계산/검증 정상 통과 확인
-- 후속 조치: 없음
-
-## [2026-11-17 21:42] 누적 평점 계산 시 음수 학점 방어 로직 반영
-- 요청: 음수 학점이 입력되거나 결과로 나올 수 없도록 방어 로직 반영
-- 답변: 누적 평점 계산(calculate_cumulative_gpa)에서 기존 학점이나 이번 학기 학점이 음수일 경우 즉시 오류 메시지("이수 학점은 음수일 수 없습니다.")와 함께 (None, 0, message)를 반환하도록 검증을 추가함.
-- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
-- 결과: pytest 실행 결과 11개 테스트 모두 통과 (11 passed in 0.10s), 음수 학점 입력 방어 및 정상 계산 유지 확인
-- 후속 조치: 없음
-
-## [2026-11-17 21:50] 평점 4.5 만점 초과 방어 로직 반영
-- 요청: 학점이 4.5를 넘는 상황 방어 (4.5 초과 발생 방지)
-- 답변: 누적 평점 계산(calculate_cumulative_gpa)에서 입력 평점이 4.5점을 초과하거나 계산 결과가 4.5점을 초과할 경우 오류 메시지("평점은 0.0~4.5점 사이여야 합니다." 또는 "누적 평점은 4.5점을 초과할 수 없습니다.")와 함께 차단하도록 방어 로직을 반영함.
-- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
-- 결과: pytest 실행 결과 12개 테스트 모두 통과 (12 passed in 0.13s), 4.5점 초과 입력 및 결과 방어 정상 동작 확인
-- 후속 조치: 없음
-
-## [2026-11-17 21:57] 4.5 초과 평점 차단 및 문자열 입력 방어 로직 반영
-- 요청: 4.5 초과 학점 입력 차단, 문자열 입력 시 발생하는 예외(TypeError) 방어 및 오류 처리
-- 답변: calculate_cumulative_gpa 및 calculate_semester_gpa에서 평점과 학점에 문자열(str)이 입력되는 경우 런타임 예외 대신 즉시 오류 메시지("...문자열은 입력할 수 없습니다.")를 반환하도록 타입 검증을 강화함. 평점 또한 4.5점을 초과할 수 없도록 엄격히 차단함.
-- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
-- 결과: pytest 실행 결과 13개 테스트 모두 통과 (13 passed in 0.13s), 문자열 입력 시 예외 방어 및 4.5 초과 차단 정상 동작 확인
-- 후속 조치: 없음
-
-## [2026-11-17 22:19] 학기 평점 계산 시 동일 과목 중복 입력 방어 로직 반영
-- 요청: 동일 과목 중복 선택/입력 상황 방어
-- 답변: calculate_semester_gpa에서 수강 과목 목록 순회 시 이미 등장한 과목명이 다시 입력된 경우 즉시 오류 메시지("동일한 과목이 중복 입력되었습니다: '과목명'")와 함께 (None, 0, message)를 반환하도록 중복 방어 로직을 추가함.
-- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
-- 결과: pytest 실행 결과 14개 테스트 모두 통과 (14 passed in 0.13s), 동일 과목 중복 입력 방어 정상 동작 확인
-- 후속 조치: 없음
-
-## [2026-11-17 22:22] 비담당 기능(웹 화면 및 과목 CRUD) 포함 여부 점검
-- 요청: 웹 화면 구성 및 과목별 성적 입력·수정·삭제 기능이 포함되었는지 확인하고, 포함되어 있다면 삭제 요청
-- 답변: 현재 저장소 및 calc.py를 전수 점검한 결과, 웹 화면(Streamlit) 구성 및 과목 CRUD(입력/수정/삭제/DB) 관련 코드는 일절 포함되어 있지 않으며, 순수 학기/누적 평점 계산 함수만 존재함을 확인함. app.py, db.py 등 타 팀원 파일도 미작성 상태(비어 있음) 유지 중임을 안내함.
-- 변경 파일: docs/AI_LOG.md
-- 결과: 비담당 기능 일체 미포함 확인 완료
-- 후속 조치: 없음
-
-## [2026-11-19 21:40] 공백 과목명 거부 및 앞뒤 공백 과목 중복 검증 로직 반영
-- 요청: 공백뿐인 과목명 거부 처리 및 앞뒤 공백을 포함한 동일 과목명이 다른 과목으로 인식되지 않도록 중복 검사 로직 보완
-- 답변: _validate_course에서 과목명이 빈 문자열이거나 공백뿐인 경우(not course.name.strip()) 오류 메시지("과목명은 공백일 수 없습니다.")를 반환하도록 수정함. calculate_semester_gpa에서 중복 검사 시 앞뒤 공백을 제거한 정규화 이름(course.name.strip())을 기준으로 동일 과목 여부를 검사하도록 보완함.
-- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
-- 결과: pytest 실행 결과 15개 테스트 모두 통과 (15 passed in 0.15s), 공백 과목명 거부 및 앞뒤 공백 포함 중복 과목 차단 정상 동작 확인
-- 후속 조치: 없음
-
-## [2026-11-19 21:43] 비유한 특수 숫자(NaN, Inf) 방어 및 유한한 숫자 검증 반영
-- 요청: 비정상적인 숫자 처리 시 유한한 숫자만 허용하도록 코드 수정
-- 답변: math.isfinite를 도입하여 평점 입력값(prev_gpa, this_gpa)이 NaN이나 Inf, -Inf 등 비유한 숫자인 경우 즉시 오류 메시지("평점은 유한한 숫자여야 합니다.")와 함께 차단하도록 수정함. 계산 결과(gpa, cumulative_gpa)에 대해서도 유한성 검증을 추가함.
-- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
-- 결과: pytest 실행 결과 16개 테스트 모두 통과 (16 passed in 0.13s), NaN 및 Inf 입력 시 정상 차단 확인
-- 후속 조치: 없음
-=======
 ## [2026-11-13 09:48] 웹 UI 초기 구현
 - 요청: 명세서 기준으로 웹 UI 담당 작업. 기능별로 볼 수 있고 깔끔한 스타일.
 - 답변: 사이드바 메뉴로 성적 관리 / 평점 계산 / 목표·시뮬레이션 3개 페이지를 분리했다. core/·db/가 아직 없어 ui/services.py를 연결 지점으로 두고 ui/_fallback.py 임시 구현으로 화면을 확인했다(병합 후 교체·삭제 예정).
@@ -302,6 +224,20 @@
 - 결과: 코드 실행 없음. 메시지 초안 작성만 했다.
 - 후속 조치: 사용자가 팀에 공유한 뒤 돌아온 함수 이름·반환 구조에 맞춰 ui/services.py 수정.
 
+## [2026-11-14 22:37] 학기 평균 및 누적 평점 계산 모듈 구현
+- 요청: calc.py 학기/누적 평점 계산 기능 구현, 1~4학점 정수 제한 및 검증, 계산 대상 학점 0과 실제 평점 0.0 구분 결과 구조 설계, 단위 테스트 구현 및 실행, AI 작업 로그 기록
+- 답변: GpaResult 데이터클래스를 정의하여 성공 여부, 평점(계산 불가 시 None, 실제 0.0일 때 0.0), 유효 학점, 안내 메시지를 분리 반환하도록 설계함. P/F 과목은 평점/분모에서 제외하고 입력값 유효성 검증을 30줄 이내 순수 함수로 모듈화하여 구현함.
+- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
+- 결과: pytest 실행 결과 11개 테스트 모두 통과 (11 passed in 0.10s), 기획서 기준 테스트, 실제 0.0 평점, 0학점 계산 대상, P/F 제외, 학점 범위(1~4) 및 비정상 입력값 검증 정상 동작 확인
+- 후속 조치: 없음
+
+## [2026-11-14 22:46] GpaResult 제거 및 단순 튜플 반환 형태로 리팩터링
+- 요청: GpaResult 데이터 클래스를 제거하고 단순 튜플로 반환하도록 수정, 기존 계산 공식 및 검증 규칙 유지, 테스트 재실행 및 AI 로그 작성
+- 답변: GpaResult를 제거하고 (평점, 인정 학점, 안내 메시지) 형태의 3원 튜플 tuple[float | None, int, str]로 반환하도록 수정함. 계산 대상 학점 0과 실제 평점 0.0 구분, P/F 제외 및 1~4학점 검증 로직은 온전히 유지함.
+- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
+- 결과: pytest 실행 결과 11개 테스트 모두 통과 (11 passed in 0.11s), 튜플 언패킹 방식으로 전 케이스 정상 검증 확인
+- 후속 조치: 없음
+
 ## [2026-11-17 17:34] DB 존재 여부 확인
 - 요청: "지금 db도 없는 건가?"
 - 답변: 로컬과 원격(git fetch) 모두 확인했다. db.py는 0바이트 빈 파일, db/ 폴더·*.db 파일·sqlite 코드 없음, 원격 브랜치(data-graph 포함 5개)에 main 이후 커밋이 없다. 따라서 저장 기능은 아직 없고 화면은 session_state(메모리)만 쓴다.
@@ -392,4 +328,101 @@
 - 변경 파일: docs/AI_LOG.md (코드 수정·커밋 없음)
 - 결과: 코드 실행 없음. 메시지 내용은 지금까지 확인한 사실(브랜치에 팀원 커밋 없음, db 없음, pytest 13개 통과)만 사용했다.
 - 후속 조치: 사용자가 팀에 공유한 뒤 답변에 맞춰 ui/services.py 수정.
->>>>>>> origin/feature/web-ui
+
+## [2026-11-17 21:16] Agents.md 규격에 맞춘 성적 등급 및 P/F 과목 기준 정비
+- 요청: GRADE_POINTS에서 비표준 등급(A, B, C, D) 제거하고 Agents.md 명시 등급(A+, A0, B+, B0, C+, C0, D+, D0, F)만 유지, PASS_FAIL_GRADES에서 PASS, S, NP 제거하고 P만 유지, 테스트 수정 및 실행
+- 답변: GRADE_POINTS와 PASS_FAIL_GRADES 상수를 Agents.md 명세에 정확히 일치하도록 수정함. P/F 제외 규칙, Course 데이터클래스, 튜플 반환형(tuple[float | None, int, str])은 그대로 유지하고 단위 테스트에 반영함.
+- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
+- 결과: pytest 실행 결과 11개 테스트 모두 통과 (11 passed in 0.10s), 규격 외 등급('A', 'PASS', 'S' 등) 입력 시 오류 처리 및 P 과목 정상 제외 확인
+- 후속 조치: 없음
+
+## [2026-11-17 21:35] Agents.md 규격에 따른 과도한 검증 로직 단순화
+- 요청: Agents.md 조건에 맞게 임의 추가된 과도한 검증 로직 수정 및 반영 (너무 과도하게 삭제하지 않는 선에서 조정)
+- 답변: 누적 평점의 임의 범위 검증(_validate_cumulative_inputs)을 제거하고 분모 0 체크만 유지함. 학기 평점의 빈 과목 목록 중복 분기를 0학점 분기로 통합하고, 임의 문자열 변환(.strip().upper())을 제거하여 명세 등급과 정확히 매칭되도록 수정함. 필수 입력 검증(1~4학점) 및 튜플 반환형은 유지함.
+- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
+- 결과: pytest 실행 결과 10개 테스트 모두 통과 (10 passed in 0.13s), 불필요한 과도 테스트 정리 및 핵심 계산/검증 정상 통과 확인
+- 후속 조치: 없음
+
+## [2026-11-17 21:42] 누적 평점 계산 시 음수 학점 방어 로직 반영
+- 요청: 음수 학점이 입력되거나 결과로 나올 수 없도록 방어 로직 반영
+- 답변: 누적 평점 계산(calculate_cumulative_gpa)에서 기존 학점이나 이번 학기 학점이 음수일 경우 즉시 오류 메시지("이수 학점은 음수일 수 없습니다.")와 함께 (None, 0, message)를 반환하도록 검증을 추가함.
+- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
+- 결과: pytest 실행 결과 11개 테스트 모두 통과 (11 passed in 0.10s), 음수 학점 입력 방어 및 정상 계산 유지 확인
+- 후속 조치: 없음
+
+## [2026-11-17 21:50] 평점 4.5 만점 초과 방어 로직 반영
+- 요청: 학점이 4.5를 넘는 상황 방어 (4.5 초과 발생 방지)
+- 답변: 누적 평점 계산(calculate_cumulative_gpa)에서 입력 평점이 4.5점을 초과하거나 계산 결과가 4.5점을 초과할 경우 오류 메시지("평점은 0.0~4.5점 사이여야 합니다." 또는 "누적 평점은 4.5점을 초과할 수 없습니다.")와 함께 차단하도록 방어 로직을 반영함.
+- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
+- 결과: pytest 실행 결과 12개 테스트 모두 통과 (12 passed in 0.13s), 4.5점 초과 입력 및 결과 방어 정상 동작 확인
+- 후속 조치: 없음
+
+## [2026-11-17 21:57] 4.5 초과 평점 차단 및 문자열 입력 방어 로직 반영
+- 요청: 4.5 초과 학점 입력 차단, 문자열 입력 시 발생하는 예외(TypeError) 방어 및 오류 처리
+- 답변: calculate_cumulative_gpa 및 calculate_semester_gpa에서 평점과 학점에 문자열(str)이 입력되는 경우 런타임 예외 대신 즉시 오류 메시지("...문자열은 입력할 수 없습니다.")를 반환하도록 타입 검증을 강화함. 평점 또한 4.5점을 초과할 수 없도록 엄격히 차단함.
+- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
+- 결과: pytest 실행 결과 13개 테스트 모두 통과 (13 passed in 0.13s), 문자열 입력 시 예외 방어 및 4.5 초과 차단 정상 동작 확인
+- 후속 조치: 없음
+
+## [2026-11-17 22:19] 학기 평점 계산 시 동일 과목 중복 입력 방어 로직 반영
+- 요청: 동일 과목 중복 선택/입력 상황 방어
+- 답변: calculate_semester_gpa에서 수강 과목 목록 순회 시 이미 등장한 과목명이 다시 입력된 경우 즉시 오류 메시지("동일한 과목이 중복 입력되었습니다: '과목명'")와 함께 (None, 0, message)를 반환하도록 중복 방어 로직을 추가함.
+- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
+- 결과: pytest 실행 결과 14개 테스트 모두 통과 (14 passed in 0.13s), 동일 과목 중복 입력 방어 정상 동작 확인
+- 후속 조치: 없음
+
+## [2026-11-17 22:22] 비담당 기능(웹 화면 및 과목 CRUD) 포함 여부 점검
+- 요청: 웹 화면 구성 및 과목별 성적 입력·수정·삭제 기능이 포함되었는지 확인하고, 포함되어 있다면 삭제 요청
+- 답변: 현재 저장소 및 calc.py를 전수 점검한 결과, 웹 화면(Streamlit) 구성 및 과목 CRUD(입력/수정/삭제/DB) 관련 코드는 일절 포함되어 있지 않으며, 순수 학기/누적 평점 계산 함수만 존재함을 확인함. app.py, db.py 등 타 팀원 파일도 미작성 상태(비어 있음) 유지 중임을 안내함.
+- 변경 파일: docs/AI_LOG.md
+- 결과: 비담당 기능 일체 미포함 확인 완료
+- 후속 조치: 없음
+
+## [2026-11-17 23:52] 목표 학점 역산 및 성적 시뮬레이션 모듈 구현
+- 요청: AGENTS.md 규칙을 준수하여 목표 학점 역산과 성적 시뮬레이션 모듈을 명세서 기준으로 구현하고, 테스트를 위한 타 모듈 임시 수정 및 docs/AI_LOG.md 기록 작성
+- 답변: 요구사항 명세서 및 5번 학점 계산 규칙에 맞춰 `core/goal.py`와 `core/simulation.py`를 순수 함수로 구현했습니다. 4.5 만점 체계, P/F 제외, 분모 0 오류 처리, 경계 조건(만점 초과, 0 이하 등)을 처리하고 테스트 및 실행을 위해 `core/grade.py`와 `calc.py`에 Course 데이터클래스 및 기본 계산 로직을 임시 구현했습니다. TDD 절차에 따라 기획서 예시 및 정상·경계·오류 케이스에 대한 단위 테스트를 작성해 신뢰성을 확보했습니다.
+- 변경 파일: core/__init__.py, core/goal.py, core/grade.py, core/simulation.py, simulation.py, calc.py, tests/test_goal.py, tests/test_simulation.py, docs/AI_LOG.md
+- 결과: pytest 15개 테스트 실행 및 15개 전체 통과 (tests/test_goal.py 9개 통과, tests/test_simulation.py 6개 통과)
+- 후속 조치: UI(Streamlit) 및 데이터베이스 연동 작업 진행 시 simulation 및 goal 모듈 연계 필요, core/grade.py 및 calc.py 임시 구현부는 학점 계산 담당자가 구현 완료 시 동기화/대체 필요
+
+## [2026-11-17 23:59] 원격 저장소 푸시 요청 처리
+- 요청: 작업 내용 원격 저장소로 push 요청
+- 답변: 원격 저장소(origin) 등록 여부를 확인했으나 현재 로컬 Git 저장소에 remote URL이 설정되어 있지 않아 푸시가 실패했음을 확인하고, 사용자에게 원격 저장소 URL 정보 요청 및 등록 안내
+- 변경 파일: docs/AI_LOG.md
+- 결과: `git push -u origin feature/goal-simulation` 실행 시 'origin' does not appear to be a git repository 오류 발생으로 실패
+- 후속 조치: 사용자가 제공하는 원격 저장소 주소를 `git remote add origin <URL>`로 등록한 후 `git push -u origin feature/goal-simulation` 재시도
+
+## [2026-11-18 00:03] feature/goal-simulation 원격 푸시 완료
+- 요청: 원격 저장소 https://github.com/ohneoy/gradeplan.git 의 feature/goal-simulation 브랜치에만 push
+- 답변: 원격 저장소를 origin으로 등록하고 원격 dev 및 feature 브랜치 상태를 확인한 후, 기존 커밋을 원격 베이스 커밋(58b942d) 위로 리베이스하여 오직 feature/goal-simulation 브랜치로만 안전하게 푸시를 완료했습니다.
+- 변경 파일: docs/AI_LOG.md
+- 결과: pytest 15개 전체 통과 확인 후 `git push -u origin feature/goal-simulation` 정상 실행 완료 (58b942d..f5d0466)
+- 후속 조치: 없음 (dev 브랜치 대상 PR 생성 준비 완료)
+
+## [2026-11-19 13:04] 웹 애플리케이션 화면 구현 및 목표 역산·시뮬레이션 연동
+- 요청: 레포지토리 파일 구조에 맞춘 Streamlit 웹 애플리케이션 및 모듈 연동 구현, feature/goal-simulation 원격 브랜치로 push
+- 답변: 요구된 웹 화면 구성(.streamlit, ui/, app.py, charts.py, db.py)을 추가하고, core/goal.py 및 core/simulation.py의 순수 함수 로직을 UI와 완벽하게 연동했습니다. SQLite DB(db.py) 및 Matplotlib 그래프(charts.py) 모듈을 구현하여 성적 관리 및 시뮬레이션, 차트 분석이 가능한 완전한 실행 환경을 구축하고 테스트(tests/)를 보강했습니다.
+- 변경 파일: .streamlit/config.toml, app.py, charts.py, db.py, ui/__init__.py, ui/grade_view.py, ui/goal_view.py, ui/chart_view.py, tests/test_app.py, tests/test_db.py, docs/AI_LOG.md
+- 결과: uv run pytest 총 18개 테스트 정상 통과 (18 passed in 4.72s), 원격 feature/goal-simulation 브랜치 푸시 성공
+- 후속 조치: dev 브랜치 대상 풀 리퀘스트(PR) 생성 및 팀 코드 리뷰 진행
+
+## [2026-11-19 21:40] 공백 과목명 거부 및 앞뒤 공백 과목 중복 검증 로직 반영
+- 요청: 공백뿐인 과목명 거부 처리 및 앞뒤 공백을 포함한 동일 과목명이 다른 과목으로 인식되지 않도록 중복 검사 로직 보완
+- 답변: _validate_course에서 과목명이 빈 문자열이거나 공백뿐인 경우(not course.name.strip()) 오류 메시지("과목명은 공백일 수 없습니다.")를 반환하도록 수정함. calculate_semester_gpa에서 중복 검사 시 앞뒤 공백을 제거한 정규화 이름(course.name.strip())을 기준으로 동일 과목 여부를 검사하도록 보완함.
+- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
+- 결과: pytest 실행 결과 15개 테스트 모두 통과 (15 passed in 0.15s), 공백 과목명 거부 및 앞뒤 공백 포함 중복 과목 차단 정상 동작 확인
+- 후속 조치: 없음
+
+## [2026-11-19 21:43] 비유한 특수 숫자(NaN, Inf) 방어 및 유한한 숫자 검증 반영
+- 요청: 비정상적인 숫자 처리 시 유한한 숫자만 허용하도록 코드 수정
+- 답변: math.isfinite를 도입하여 평점 입력값(prev_gpa, this_gpa)이 NaN이나 Inf, -Inf 등 비유한 숫자인 경우 즉시 오류 메시지("평점은 유한한 숫자여야 합니다.")와 함께 차단하도록 수정함. 계산 결과(gpa, cumulative_gpa)에 대해서도 유한성 검증을 추가함.
+- 변경 파일: calc.py, tests/test_calc.py, docs/AI_LOG.md
+- 결과: pytest 실행 결과 16개 테스트 모두 통과 (16 passed in 0.13s), NaN 및 Inf 입력 시 정상 차단 확인
+- 후속 조치: 없음
+
+## [2026-11-20 09:37] 병합 충돌 해결 및 임시 파일 교체 (feature/goal-simulation 병합)
+- 요청: "머지해놨거든(db 제외) 충돌 나는 거 해결해줘. 내가 임시파일로 만든 거 삭제하고 담당이 넣은 걸로 바꿔줘."
+- 답변: dev에서 origin/feature/goal-simulation(최정열)을 병합하다 생긴 충돌 6개를 정리했다. 화면(app.py, ui/__init__.py, .streamlit/config.toml)은 사용자 쪽, 학점 계산(calc.py, tests/test_calc.py)은 최우석 님의 진짜 파일을 유지했다(최정열 쪽 calc.py는 core.grade 연결용 '임시 구현' 래퍼이고 test_calc는 그 래퍼의 함수를 기대해 최우석 calc.py와 맞지 않음). docs/AI_LOG.md는 이전 병합(91258de)에서 충돌 마커가 남은 채 커밋돼 있어, 세 사람의 기록 60개를 하나도 빼지 않고 마커만 제거해 시간순으로 합쳤다. 사용자가 만든 임시 파일 ui/_fallback.py는 삭제하고 ui/services.py가 calc.py(학기·누적 평점), core/goal.py(목표 역산), core/simulation.py(시뮬레이션)를 직접 호출하도록 바꿨다. 누적 평점은 학기 묶음으로 계산하도록 호출부를 수정했고(state.course_groups 추가), 목표 역산 결과 필드명(required_gpa)과 상태 상수에 맞췄다. 최정열 님 tests/test_app.py가 import app을 하므로 app.py는 직접 실행할 때만 main()이 돌게 했다.
+- 변경 파일: app.py, ui/services.py, ui/state.py, ui/page_home.py, ui/page_gpa.py, ui/page_goal.py, docs/AI_LOG.md, (삭제) ui/_fallback.py. 충돌 해결: app.py, calc.py, tests/test_calc.py, ui/__init__.py, .streamlit/config.toml, docs/AI_LOG.md
+- 결과: uv run pytest 47개 통과, 0개 실패. 실제 브라우저(Playwright)에서 진짜 코드로 확인: 기준 예시(3.80/30, 18학점, 목표 4.00)가 4.33, 등록 성적 연동 기본값 4.50/6/3, 직접 수정 시 필요 평점 5.00(손계산 일치), 10개 페이지 예외 0건, 서버 로그 Traceback 0건. 커밋은 하지 않았다(충돌 해결 표시와 변경 파일 staging까지만).
+- 후속 조치: (1) core/grade.py(최정열 임시)와 calc.py(최우석)가 중복이며 core/simulation.py·db.py·charts.py·ui/*_view.py가 core.grade에 의존해 팀 정리 필요. (2) 최정열 님의 ui/grade_view.py·goal_view.py·chart_view.py는 사용자 화면(app.py)에서 쓰이지 않는 중복 화면. (3) 이 병합에 db.py·charts.py(최정열 작성)가 포함돼 있어 data-graph(김예나) 병합 시 충돌 예상. (4) 병합이 feature 브랜치가 아닌 dev에서 진행됨.

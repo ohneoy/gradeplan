@@ -19,6 +19,11 @@ def courses_of(semester: str) -> list[Course]:
     return [Course(**r) for r in st.session_state.records.get(semester, [])]
 
 
+def course_groups(sems: list[str] | None = None) -> list[list[Course]]:
+    """학기 순서대로 학기별 과목 묶음을 반환한다."""
+    return [courses_of(s) for s in (semesters() if sems is None else sems)]
+
+
 def all_courses() -> list[Course]:
     """전체 학기의 과목을 반환한다."""
     return [c for s in semesters() for c in courses_of(s)]
