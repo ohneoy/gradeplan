@@ -96,3 +96,13 @@ def create_grade_distribution_chart(
 
     fig.tight_layout()
     return fig
+
+
+def semester_gpa_figure(
+    points: list[tuple[str, float | None]],
+) -> matplotlib.figure.Figure:
+    """(학기, 평점) 목록으로 학기별 평점 그래프를 만든다. 평점이 없는 학기는 건너뛴다."""
+    valid = [(sem, gpa) for sem, gpa in points if gpa is not None]
+    fig = create_gpa_trend_chart([s for s, _ in valid], [g for _, g in valid])
+    plt.close(fig)  # 그래프를 계속 만들어도 메모리가 쌓이지 않게 닫아 둔다
+    return fig
