@@ -51,7 +51,7 @@ def simulate_semester(courses: list[Course], grade_overrides: dict[str, str]) ->
     return _simulate_semester(courses, grade_overrides).semester_gpa
 
 
-try:  # 그래프 담당(db/) 모듈이 합쳐지면 자동으로 연결된다.
-    from db.charts import semester_gpa_figure  # (학기, 평점) 목록 -> matplotlib Figure
+try:  # 그래프 담당(charts.py) 모듈이 합쳐지면 자동으로 연결된다.
+    from charts import semester_gpa_figure  # (학기, 평점) 목록 -> matplotlib Figure
 except ImportError:
     semester_gpa_figure = None
