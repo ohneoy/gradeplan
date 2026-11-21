@@ -1,9 +1,12 @@
 """SQLite 데이터베이스 연동 모듈."""
 
 import sqlite3
+from contextlib import closing
+from pathlib import Path
+
 from calc import Course
 
-DEFAULT_DB_PATH: str = "gradeplan.db"
+DEFAULT_DB_PATH: str = str(Path(__file__).parent / "gradeplan.db")
 
 
 def get_connection(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
@@ -15,7 +18,7 @@ def get_connection(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
 
 def init_db(db_path: str = DEFAULT_DB_PATH) -> None:
     """성적 저장에 필요한 SQLite 테이블을 생성하고 초기화한다."""
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -23,7 +26,7 @@ def init_db(db_path: str = DEFAULT_DB_PATH) -> None:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 semester TEXT NOT NULL,
                 name TEXT NOT NULL,
-                credits REAL NOT NULL,
+                credits INTEGER NOT NULL,
                 grade TEXT NOT NULL
             )
             """
@@ -38,7 +41,7 @@ def save_semester_courses(
 ) -> None:
     """특정 학기의 과목 목록을 데이터베이스에 저장한다. (기존 데이터는 덮어씀)"""
     init_db(db_path)
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM courses WHERE semester = ?", (semester,))
         for course in courses:
@@ -58,7 +61,7 @@ def load_semester_courses(
 ) -> list[Course]:
     """특정 학기에 저장된 과목 목록을 데이터베이스에서 불러온다."""
     init_db(db_path)
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cursor = conn.cursor()
         cursor.execute(
             "SELECT name, credits, grade FROM courses WHERE semester = ? ORDER BY id ASC",
@@ -74,7 +77,7 @@ def load_semester_courses(
 def load_all_courses(db_path: str = DEFAULT_DB_PATH) -> dict[str, list[Course]]:
     """모든 학기의 과목 목록을 학기별 딕셔너리로 불러온다."""
     init_db(db_path)
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cursor = conn.cursor()
         cursor.execute(
             "SELECT semester, name, credits, grade FROM courses ORDER BY semester ASC, id ASC"
@@ -98,7 +101,7 @@ def load_all_courses(db_path: str = DEFAULT_DB_PATH) -> dict[str, list[Course]]:
 def get_all_semesters(db_path: str = DEFAULT_DB_PATH) -> list[str]:
     """데이터베이스에 등록된 모든 학기 명칭 목록을 반환한다."""
     init_db(db_path)
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT DISTINCT semester FROM courses ORDER BY semester ASC")
         rows = cursor.fetchall()
@@ -108,7 +111,7 @@ def get_all_semesters(db_path: str = DEFAULT_DB_PATH) -> list[str]:
 def delete_semester(semester: str, db_path: str = DEFAULT_DB_PATH) -> None:
     """특정 학기의 성적 데이터를 데이터베이스에서 삭제한다."""
     init_db(db_path)
-    with get_connection(db_path) as conn:
+    with closing(get_connection(db_path)) as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM courses WHERE semester = ?", (semester,))
         conn.commit()
