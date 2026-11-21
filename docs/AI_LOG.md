@@ -461,3 +461,10 @@
 - 변경 파일: docs/AI_LOG.md
 - 결과: git log, git status, git diff --stat 조회만 했다.
 - 후속 조치: 사용자가 add·commit·push.
+
+## [2026-11-22 08:42] README에 쓸 내용 작성(초안)
+- 요청: "readme 파일에 어떤 거 쓸지 써줘".
+- 답변: 현재 저장소 상태(구조, Python 3.12/uv/Streamlit/SQLite/Matplotlib, 실행·테스트 명령, 기능 목록, 학점 계산 규칙, 팀 역할, 알려진 한계)를 확인해 README 초안을 채팅으로 작성했다. README.md는 팀 공용 파일이라 직접 수정하지 않았고, 원하면 반영하겠다고 안내했다. 초안 작성 중 dev가 더 진행된 것을 확인했다: 김예나 님 data-graph가 PR #1로 병합돼 SQLite 저장(ui/state.py의 db 호출)과 그래프(charts.py) 연결이 들어왔고, 사용자가 내 정리 작업을 커밋했다. 그에 맞춰 '저장 미구현' 같은 이전 설명은 쓰지 않았다.
+- 변경 파일: docs/AI_LOG.md (README.md는 수정하지 않음)
+- 결과: git log·ls-files·코드 검색, uv run pytest(47개 통과)만 실행했다.
+- 후속 조치: 사용자가 초안을 README.md에 반영할지 결정.
