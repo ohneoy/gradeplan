@@ -468,3 +468,38 @@
 - 변경 파일: docs/AI_LOG.md (README.md는 수정하지 않음)
 - 결과: git log·ls-files·코드 검색, uv run pytest(47개 통과)만 실행했다.
 - 후속 조치: 사용자가 초안을 README.md에 반영할지 결정.
+
+## [2026-11-29 01:00] 담당 작업 파악 및 레포 열기·브랜치 전환 안내
+- 요청: 저장/불러오기·그래프 담당으로서 해야 할 일 문의, 레포를 VS Code에서 여는 방법, 터미널 오류(레포 주소 자리에 `<레포 주소>`를 그대로 입력), 폴더 열기 창 선택, 브랜치 전환, git log 화면(pager) 종료 방법 문의.
+- 답변: 코드를 보기 전에는 JSON 저장과 matplotlib 그래프를 가정해 작업 목록을 제안했으나, 이후 전달받은 코드에서 SQLite 기반 db.py와 charts.py가 이미 구현돼 있음을 확인해 '검증·보완·앱 연결' 중심으로 바꿨다. clone, 새 창 열기, 브랜치 전환, 통합 브랜치(dev)의 최신 코드 받기, pager 종료(q)를 안내했다. ※ 이 문서의 기록은 11-22~11-29에 한 작업을 나중에 한꺼번에 적은 것이며, 시각은 작업 시점이 아니라 기록한 시점이다.
+- 변경 파일: 없음
+- 결과: AI가 직접 실행한 것은 없음. 사용자 화면 캡처로 clone과 브랜치 전환이 성공한 것을 확인했다.
+- 후속 조치: 없음
+
+## [2026-11-29 01:00] 저장 기능이 앱에 연결되지 않은 원인 분석
+- 요청: 앱을 껐다 켜면 입력한 과목이 사라지는 이유 확인(전달한 코드: db.py, charts.py, calc.py, app.py, ui/state.py, ui/page_courses.py, ui/page_gpa.py, tests/test_db.py).
+- 답변: ui/state.py가 과목을 st.session_state에만 보관하고 db 함수를 호출하지 않는 것을 확인했다. 사용자의 전체 검색 결과에서 save_semester_courses가 db.py와 tests/test_db.py에만 있고 gradeplan.db 파일도 없어, 저장 기능이 앱에 연결되지 않은 것이 원인이라고 판단했다.
+- 변경 파일: 없음
+- 결과: AI는 코드를 실행하지 않았고 전달받은 코드와 사용자 보고(재시작 후 과목 사라짐, gradeplan.db 없음, 전체 검색 캡처)로 판단했다.
+- 후속 조치: ui/state.py에 저장/불러오기 연결 필요.
+
+## [2026-11-29 01:00] 저장/불러오기를 앱에 연결 (ui/state.py, db.py)
+- 요청: 저장/불러오기를 앱에 연결하는 코드 요청. 이후 "수정할 코드를 지우고 한 번에 붙여넣을 수 있게, 줄 번호와 이유도 짧게" 요청이 있어 줄 단위 수정 안내를 파일 전체 교체 코드로 다시 제공했다.
+- 답변: ui/state.py의 init_state가 처음 한 번 db.load_all_courses()로 저장된 과목을 불러오고, add_course·replace_semester가 끝날 때 해당 학기를 db.save_semester_courses()로 저장하도록 했다(마지막 과목을 지워 학기가 비면 DB에서도 삭제). db.py는 DB 경로를 db.py 옆 절대경로로 고정하고, sqlite3의 with가 연결을 닫지 않는 점 때문에 contextlib.closing으로 감쌌으며, credits 컬럼을 REAL에서 INTEGER로 바꿨다. .gitignore에 *.db가 이미 있어 추가하지 않았다.
+- 변경 파일: ui/state.py, db.py
+- 결과: AI는 직접 실행하지 않았다. 사용자 보고: uv run pytest 47개 통과, 과목 추가 후 앱을 껐다 켜도 과목 유지, gradeplan.db 생성 확인, 학기별 과목 보기 화면에 사용자가 입력한 과목만 표시됨.
+- 후속 조치: 담당 외 파일(ui/state.py)을 수정했으므로 화면 담당자에게 알려야 함. state 테스트가 실제 gradeplan.db에 쓰는지는 확인하지 못함.
+
+## [2026-11-29 01:00] 학기별 평점 그래프 연결 (charts.py, ui/services.py)
+- 요청: 그래프 페이지에 "연결 예정" 임시 화면이 계속 표시되는 문제 해결.
+- 답변: page_gpa.py는 ui/services.py의 semester_gpa_figure가 있을 때만 charts의 그래프를 쓰는데, services.py가 `db.charts`에서 가져오려 해 실제 위치(루트 charts.py)와 달라 ImportError가 나고 값이 None이 되는 것이 원인이었다. 먼저 charts.py에 semester_gpa_figure를 추가(평점이 None인 학기 제외, 기존 create_gpa_trend_chart 호출, plt.close로 메모리 정리)했으나 화면이 그대로여서 services.py의 import를 `from charts import semester_gpa_figure`로 고쳤다.
+- 변경 파일: charts.py, ui/services.py
+- 결과: AI는 직접 실행하지 않았다. 사용자 보고: 함수만 추가했을 때는 "연결 예정" 임시 그래프가 그대로 표시됨. import 수정 후 "학기별 평점 변화 추이" 제목과 평점 숫자(4.50, 4.00)가 있는 그래프가 표시됨(캡처 확인). 이 수정 이후 pytest 결과는 확인하지 못했다.
+- 후속 조치: 담당 외 파일(ui/services.py)을 수정했으므로 화면 담당자에게 알려야 함. charts.py의 성적 분포 그래프는 화면에 연결되지 않았고, 그래프 한글 폰트가 Windows(맑은 고딕) 기준임.
+
+## [2026-11-29 01:00] 실행 방법·파일 구조 관련 질문 설명
+- 요청: Streamlit 첫 실행 시 이메일 입력 요청이 뜨는 이유, 앱을 껐을 때 다시 실행하는 방법, db.py·ui/state.py·tests/test_db.py의 위치, .gitignore에 *.db가 이미 있을 때 추가해야 하는지, charts.py 내용이 두 번 붙어 있다는 말의 의미 문의.
+- 답변: 이메일 입력은 비워 두고 Enter를 누르면 되고, 재실행은 uv run streamlit run app.py라고 설명했다. db.py는 프로젝트 맨 위 폴더, ui/state.py는 ui 폴더, 테스트는 tests 폴더에 있다고 안내했고, *.db가 이미 있으면 추가하지 않아도 된다고 답했다. charts.py 중복은 붙여넣기 중복인지 파일 자체 중복인지 Ctrl+F로 확인하는 방법을 안내했다.
+- 변경 파일: 없음
+- 결과: 설명만 했고 코드 실행은 없음. 사용자 보고: charts.py 중복은 메시지에 두 번 붙여넣은 것이었다.
+- 후속 조치: 없음
