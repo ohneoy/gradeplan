@@ -3,7 +3,8 @@ import pandas as pd
 import streamlit as st
 
 from ui import state
-from ui.services import GRADES, semester_gpa
+from ui.services import GRADES, format_gpa, semester_gpa
+from ui.config import YEAR_DEFAULT, YEAR_MAX, YEAR_MIN
 from ui.style import course_block, empty_state, page_header, semester_title
 
 
@@ -13,7 +14,7 @@ def _add_form() -> None:
         st.markdown('<div class="gp-form-title"><span></span>새 과목 등록</div>'
                     '<div class="gp-form-sub">수강한 과목을 입력해 주세요</div>', unsafe_allow_html=True)
         c1, c2, c3 = st.columns([2, 1, 3])
-        year = c1.number_input("학년도", 2000, 2100, 2026, step=1)
+        year = c1.number_input("학년도", YEAR_MIN, YEAR_MAX, YEAR_DEFAULT, step=1)
         term = c2.selectbox("학기", [1, 2])
         name = c3.text_input("과목명", placeholder="예) 심화프로그래밍")
         c4, c5 = st.columns(2)
@@ -30,8 +31,7 @@ def _add_form() -> None:
 def _semester_title(sem: str) -> str:
     """학기 제목 HTML을 만든다."""
     cs = state.courses_of(sem)
-    gpa = semester_gpa(cs)
-    return semester_title(sem, "-" if gpa is None else f"{gpa:.2f}", sum(c.credits for c in cs))
+    return semester_title(sem, format_gpa(semester_gpa(cs)), sum(c.credits for c in cs))
 
 
 def _semester_editor(semester: str) -> None:
