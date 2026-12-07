@@ -20,6 +20,7 @@ from ui.style import empty_state, metric_card, need_row, page_header, status_car
 _KIND = {STATUS_ACHIEVABLE: (0, "목표 달성 가능"), STATUS_ALREADY_ACHIEVED: (2, "이미 달성"),
          STATUS_UNACHIEVABLE: (3, "달성 어려움"), STATUS_ERROR: (3, "입력 확인")}
 _TARGETS = [3.5, 3.8, 4.0, 4.2, 4.5]
+_TIMETABLE = "시간표 (수강 중)"
 
 
 _SAMPLE = (3.80, 30, 18)  # 등록된 성적이 없을 때 보여 줄 예시값 (기존 평점, 기존 학점, 이번 학기 학점)
@@ -28,12 +29,15 @@ _SAMPLE = (3.80, 30, 18)  # 등록된 성적이 없을 때 보여 줄 예시값 
 def _registered_defaults(sem: str | None) -> tuple[float, int, int]:
     """등록된 성적으로 (기존 평점, 기존 학점, 이번 학기 학점) 기본값을 만든다."""
     sems = state.semesters()
-    if sem is None or sem not in sems:
+    if sem == _TIMETABLE:
+        earlier, this = sems, state.planned_courses()
+    elif sem in sems:
+        earlier, this = sems[:sems.index(sem)], state.courses_of(sem)
+    else:
         return _SAMPLE
-    earlier = sems[:sems.index(sem)]
     prev = [c for s in earlier for c in state.courses_of(s)]
     return (cumulative_gpa(state.course_groups(earlier)) or 0.0, sum(c.credits for c in prev),
-            sum(c.credits for c in state.courses_of(sem)))
+            sum(c.credits for c in this))
 
 
 def _sync_defaults(sem: str | None, defaults: tuple) -> None:
@@ -44,19 +48,32 @@ def _sync_defaults(sem: str | None, defaults: tuple) -> None:
         st.session_state.update(goal_sig=sig, g_prev=defaults[0], g_prev_cr=defaults[1], g_this_cr=defaults[2])
 
 
+def _select_semester() -> str | None:
+    """'이번 학기'로 볼 대상을 고른다. 시간표가 있으면 기본값이다."""
+    sems = state.semesters()
+    options = ([_TIMETABLE] if state.planned_courses() else []) + sems
+    if not options:
+        return None
+    default = 0 if options[0] == _TIMETABLE else len(options) - 1
+    return st.selectbox("이번 학기로 볼 대상", options, index=default, key="goal_sem")
+
+
+def _source_note(sem: str | None, prev_credits: int) -> str:
+    """입력칸을 무엇으로 채웠는지 설명하는 문구를 만든다."""
+    if sem is None:
+        return "등록된 성적이 없어 예시 값을 넣었어요. 과목을 등록하면 내 성적으로 채워져요."
+    basis = ("시간표를 이번 학기로, 성적 기록 전체를 기존 성적으로" if sem == _TIMETABLE
+             else f"{sem} 학기를 이번 학기로, 그 이전 학기를 기존 성적으로")
+    note = f"{basis} 채웠어요. 숫자는 직접 바꿀 수 있어요."
+    return note if prev_credits else note + " (기존 성적이 없어 0으로 뒀어요.)"
+
+
 def _inputs(with_target: bool) -> tuple:
     """등록한 성적으로 채운 입력칸을 보여 주고, 사용자가 바꾼 값을 돌려준다."""
-    sems = state.semesters()
-    sem = None
-    if sems:
-        sem = st.selectbox("이번 학기로 볼 학기", sems, index=len(sems) - 1, key="goal_sem")
+    sem = _select_semester()
     defaults = _registered_defaults(sem)
     _sync_defaults(sem, defaults)
-    if sem:
-        st.caption(f"{sem} 학기를 이번 학기로, 그 이전 학기를 기존 성적으로 채웠어요. 숫자는 직접 바꿀 수 있어요."
-                   + ("" if defaults[1] else " (이전 학기가 없어 기존 성적은 0으로 뒀어요.)"))
-    else:
-        st.caption("등록된 성적이 없어 예시 값을 넣었어요. 과목을 등록하면 내 성적으로 채워져요.")
+    st.caption(_source_note(sem, defaults[1]))
     with st.container(border=True):
         cols = st.columns(4 if with_target else 3)
         prev_gpa = cols[0].number_input("기존 누적 평점", 0.0, MAX_GPA, step=GPA_STEP, key="g_prev")

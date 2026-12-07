@@ -3,7 +3,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from ui import page_courses, page_goal, page_gpa, page_home, state
+from ui import page_combo, page_courses, page_goal, page_gpa, page_home, page_retake, page_timetable, state
 from ui.menu import render_mega_menu, render_topbar
 from ui.style import apply_style, footer
 
@@ -16,6 +16,7 @@ PAGE_DEFS = [
     ("add", "과목 추가", "add", page_courses.render_add),
     ("list", "학기별 과목 보기", "list", page_courses.render_list),
     ("edit", "수정 · 삭제", "edit", page_courses.render_edit),
+    ("timetable", "시간표 등록", "timetable", page_timetable.render),
     ("sem_gpa", "학기 평점", "semester-gpa", page_gpa.render_semester),
     ("cum_gpa", "누적 평점", "cumulative-gpa", page_gpa.render_cumulative),
     ("credits", "이수 학점", "credits", page_gpa.render_credits),
@@ -23,6 +24,8 @@ PAGE_DEFS = [
     ("goal", "목표 학점 역산", "goal", page_goal.render_goal),
     ("sim", "성적 시뮬레이션", "simulation", page_goal.render_simulation),
     ("need", "필요 평점 확인", "required", page_goal.render_required),
+    ("combo", "성적 조합 찾기", "combinations", page_combo.render),
+    ("retake", "재수강 추천", "retake", page_retake.render),
 ]
 
 

@@ -31,6 +31,10 @@ def init_db(db_path: str = DEFAULT_DB_PATH) -> None:
             )
             """
         )
+        cursor.execute(
+            "CREATE TABLE IF NOT EXISTS timetable "
+            "(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, credits INTEGER NOT NULL)"
+        )
         conn.commit()
 
 
@@ -115,3 +119,23 @@ def delete_semester(semester: str, db_path: str = DEFAULT_DB_PATH) -> None:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM courses WHERE semester = ?", (semester,))
         conn.commit()
+
+
+def save_timetable(courses: list[Course], db_path: str = DEFAULT_DB_PATH) -> None:
+    """수강 중(성적 미정)인 시간표 과목을 저장한다. (기존 시간표는 덮어씀)"""
+    init_db(db_path)
+    with closing(get_connection(db_path)) as conn:
+        conn.execute("DELETE FROM timetable")
+        conn.executemany(
+            "INSERT INTO timetable (name, credits) VALUES (?, ?)",
+            [(course.name, course.credits) for course in courses],
+        )
+        conn.commit()
+
+
+def load_timetable(db_path: str = DEFAULT_DB_PATH) -> list[Course]:
+    """저장된 시간표 과목을 불러온다. 성적은 아직 없으므로 빈 문자열이다."""
+    init_db(db_path)
+    with closing(get_connection(db_path)) as conn:
+        rows = conn.execute("SELECT name, credits FROM timetable ORDER BY id ASC").fetchall()
+        return [Course(name=row["name"], credits=int(row["credits"]), grade="") for row in rows]

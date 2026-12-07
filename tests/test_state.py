@@ -4,9 +4,19 @@ from types import SimpleNamespace
 
 import pytest
 
+import db
 from ui import state
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
+
+
+@pytest.fixture(autouse=True)
+def isolated_db(monkeypatch: pytest.MonkeyPatch) -> None:
+    """테스트가 사용자의 실제 gradeplan.db를 읽거나 덮어쓰지 않게 막는다."""
+    monkeypatch.setattr(db, "save_semester_courses", lambda *args, **kwargs: None)
+    monkeypatch.setattr(db, "load_all_courses", lambda *args, **kwargs: {})
+    monkeypatch.setattr(db, "save_timetable", lambda *args, **kwargs: None)
+    monkeypatch.setattr(db, "load_timetable", lambda *args, **kwargs: [])
 
 
 @pytest.fixture

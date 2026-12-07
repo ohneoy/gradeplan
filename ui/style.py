@@ -33,7 +33,7 @@ footer, #MainMenu {display: none;}
 [data-testid="stHeader"] {background: #FFFFFF; border-bottom: 1px solid #E6ECF8;}
 [data-testid="stHeader"] {height: 4.5rem;}
 [data-testid="stTopNav"] {display: none;}
-.st-key-topbar {position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 480px; max-width: 90vw;
+.st-key-topbar {position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 620px; max-width: 90vw;
   height: 4.5rem; z-index: 999995; display: flex; flex-direction: column; justify-content: center;}
 .st-key-topbar [data-testid="stHorizontalBlock"] {flex-wrap: nowrap; gap: 0; width: 100%;}
 .st-key-topbar [data-testid="stColumn"] {min-width: 0 !important; flex: 1 1 0 !important;}
@@ -148,6 +148,7 @@ footer, #MainMenu {display: none;}
 .st-key-mega [data-testid="stColumn"]:nth-child(2) {--c: 1;}
 .st-key-mega [data-testid="stColumn"]:nth-child(3) {--c: 2;}
 .st-key-mega [data-testid="stColumn"]:nth-child(4) {--c: 3;}
+.st-key-mega [data-testid="stColumn"]:nth-child(5) {--c: 4;}
 .st-key-mega [data-testid="stColumn"] [data-testid="stElementContainer"] {--i: 0;
   opacity: 0; transform: translateY(-14px); transition: opacity .15s ease, transform .15s ease;}
 .st-key-mega [data-testid="stColumn"] [data-testid="stElementContainer"]:nth-child(2) {--i: 1;}
@@ -161,7 +162,7 @@ footer, #MainMenu {display: none;}
   opacity: 1; transform: none;
   transition: opacity .45s ease, transform .55s cubic-bezier(.22,1,.36,1);
   transition-delay: calc(.12s + var(--c) * .07s + var(--i) * .06s);}
-.st-key-mega [data-testid="stHorizontalBlock"] {max-width: 920px; margin: 0 auto; gap: 24px; flex-wrap: nowrap;}
+.st-key-mega [data-testid="stHorizontalBlock"] {max-width: 1100px; margin: 0 auto; gap: 24px; flex-wrap: nowrap;}
 .st-key-mega [data-testid="stColumn"] {min-width: 0 !important; flex: 1 1 0 !important;}
 .gp-mega-cap {color: #8B95A1; font-size: .92rem; margin-bottom: 16px;}
 .st-key-mega [data-testid="stPageLink"] a {background: transparent; padding: 7px 0; min-height: 0;}
@@ -218,8 +219,8 @@ footer, #MainMenu {display: none;}
 .gp-footer b {color: #666666;}
 
 @media (max-width: 760px) {
-  .st-key-topbar {left: auto; right: 6px; transform: none; width: 64vw;}
-  .st-key-topbar [data-testid="stPageLink"] a * {font-size: .88rem;}
+  .st-key-topbar {left: auto; right: 4px; transform: none; width: calc(100vw - 178px);}
+  .st-key-topbar [data-testid="stPageLink"] a * {font-size: .72rem; white-space: nowrap; letter-spacing: -0.03em;}
 }
 @media (max-width: 640px) {
   .block-container {padding: 4.5rem 1rem 2rem;}

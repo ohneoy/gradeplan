@@ -12,6 +12,8 @@ def init_state() -> None:
             sem: [{"name": c.name, "credits": c.credits, "grade": c.grade} for c in courses]
             for sem, courses in db.load_all_courses().items()
         }
+    if "timetable" not in st.session_state:
+        st.session_state.timetable = [{"name": c.name, "credits": c.credits} for c in db.load_timetable()]
 
 
 def _save(semester: str) -> None:
@@ -32,6 +34,11 @@ def courses_of(semester: str) -> list[Course]:
 def course_groups(sems: list[str] | None = None) -> list[list[Course]]:
     """학기 순서대로 학기별 과목 묶음을 반환한다."""
     return [courses_of(s) for s in (semesters() if sems is None else sems)]
+
+
+def records_by_semester() -> dict[str, list[Course]]:
+    """학기별 과목 기록을 {학기: 과목 목록}으로 반환한다."""
+    return {s: courses_of(s) for s in semesters()}
 
 
 def all_courses() -> list[Course]:
@@ -75,3 +82,39 @@ def replace_semester(semester: str, rows: list[dict]) -> str | None:
         for n, r in zip(names, rows)]
     _save(semester)
     return None
+
+
+def planned_courses() -> list[Course]:
+    """시간표(성적 미정) 과목을 Course 목록으로 반환한다."""
+    return [Course(r["name"], r["credits"], "") for r in st.session_state.timetable]
+
+
+def _validate_planned(name: str | None, credits: int) -> str | None:
+    """시간표 과목 입력값을 검증한다."""
+    if not name or not str(name).strip():
+        return "과목명을 입력해 주세요."
+    if credits not in (1, 2, 3, 4):
+        return "이수 학점은 1~4의 정수만 가능합니다."
+    return None
+
+
+def replace_planned(rows: list[dict]) -> str | None:
+    """시간표를 통째로 교체한다. 검증에 실패하면 바꾸지 않는다."""
+    for row in rows:
+        if error := _validate_planned(row["name"], row["credits"]):
+            return error
+    names = [str(r["name"]).strip() for r in rows]
+    if len(set(names)) != len(names):
+        return "시간표에 동일한 과목명이 있습니다."
+    st.session_state.timetable = [{"name": n, "credits": int(r["credits"])} for n, r in zip(names, rows)]
+    db.save_timetable(planned_courses())
+    return None
+
+
+def add_planned(name: str, credits: int) -> str | None:
+    """시간표에 과목을 추가하고 실패하면 사유를 반환한다."""
+    if error := _validate_planned(name, credits):
+        return error
+    if any(r["name"] == name.strip() for r in st.session_state.timetable):
+        return f"'{name.strip()}' 과목이 이미 시간표에 있습니다."
+    return replace_planned([*st.session_state.timetable, {"name": name, "credits": credits}])
